@@ -28,6 +28,14 @@
     {
       "src": "fonts/**",
       "use": "@vercel/static"
+    },
+    {
+      "src": "assets/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "site/vendor/**",
+      "use": "@vercel/static"
     }
   ]
 }
