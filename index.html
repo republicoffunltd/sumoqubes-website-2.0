@@ -1,360 +1,250 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SUMO QUBES</title>
-  
-  <!-- Favicon -->
-  <link rel="icon" type="image/x-icon" href="images/favicon.ico">
-  
-  <!-- Main CSS -->
-  <link rel="stylesheet" href="styles.css">
-  
-  <!-- Preload fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  </head>
+  <meta name="description" content="SUMO QUBES: a physics-based multiplayer sumo brawler for your browser, made for phones. Limbless cube fighters, one ring: shove the others out. By Republic of Fun Ltd.">
+  <meta name="theme-color" content="#22108a">
+  <link rel="icon" href="images/favicon.ico">
+  <link rel="preload" href="fonts/Porkys.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="site/site.css">
+  <script type="importmap">
+    { "imports": { "three": "./site/vendor/three/three.module.min.js", "three/addons/": "./site/vendor/three/addons/" } }
+  </script>
+</head>
+<!--
+  All of the site's text is in this file, as real HTML: the 3D planet is the experience, this is what screen
+  readers, search engines and keyboards use, and what shows when WebGL is not available.
+-->
+<body class="is-intro is-far">
+  <a class="skip" href="#places">Skip to the list of places</a>
 
-<body>
-  <header class="navbar">
-    <div class="nav-left">
-      <a href="https://republicoffunltd.com/" target="_blank"><img src="images/rofllogo.png" alt="Republic of Fun LTD"></a>
-      <span>|</span>
-      <a href="#"><img src="images/qubeslogo.png" alt="QUBES"></a>
-      <button class="hamburger-menu" onclick="toggleMobileMenu()" aria-label="Menu">
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-      <nav class="nav-links">
-      <a href="#news" class="smooth-scroll">News</a>
-      <a href="#leaderboard" class="smooth-scroll">Leaderboard</a>
-      <a href="#community" class="smooth-scroll">Community</a>
-      <a href="#">Shop</a>
-    </nav>
-    </div>    
-    <div class="nav-right">
-      <div class="user-dropdown">
-        <a href="#" class="user-icon-link"><img src="images/user-icon.png" alt="User Login"></a>
-        <div class="dropdown-menu">
-          <a href="#" class="dropdown-item">Login</a>
-          <a href="#" class="dropdown-item">Sign Up</a>
-        </div>
-      </div>
-      <a href="#" class="language-icon-link" onclick="openLanguageModal(event)"><img src="images/language-icon.png" alt="Language Options"></a>
-      <a href="https://sq-br.pages.dev" target="_blank"><button class="play-button">Play</button></a>
-    </div>
-  </header>
+  <div id="sky" aria-hidden="true"></div>
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div id="fx" aria-hidden="true"></div>
 
-  <!-- Mobile Navigation Menu -->
-  <div class="mobile-nav-overlay" onclick="toggleMobileMenu()"></div>
-  <nav class="mobile-nav-menu">
-    <a href="#news" class="smooth-scroll">News</a>
-    <a href="#leaderboard" class="smooth-scroll">Leaderboard</a>
-    <a href="#community" class="smooth-scroll">Community</a>
-    <a href="#">Shop</a>
-  </nav>
-
-  <!-- Language Modal -->
-  <div id="languageModal" class="modal">
-    <div class="modal-content">
-      <span class="close" onclick="closeLanguageModal()">&times;</span>
-      <h2>Select Language</h2>
-      <div class="language-grid">
-        <button class="language-option" onclick="changeLanguage('en')">
-          <span class="flag">🇬🇧</span>
-          <span>English</span>
-        </button>
-        <button class="language-option" onclick="changeLanguage('es')">
-          <span class="flag">🇪🇸</span>
-          <span>Español</span>
-        </button>
-        <button class="language-option" onclick="changeLanguage('fr')">
-          <span class="flag">🇫🇷</span>
-          <span>Français</span>
-        </button>
-        <button class="language-option" onclick="changeLanguage('de')">
-          <span class="flag">🇩🇪</span>
-          <span>Deutsch</span>
-        </button>
-        <button class="language-option" onclick="changeLanguage('pt')">
-          <span class="flag">🇵🇹</span>
-          <span>Português</span>
-        </button>
-        <button class="language-option" onclick="changeLanguage('it')">
-          <span class="flag">🇮🇹</span>
-          <span>Italiano</span>
-        </button>
-      </div>
-    </div>
+  <!-- Before the drop: the planet's shadow grows; the first tap drops it and turns the sound on -->
+  <div id="intro" role="button" tabindex="0" aria-label="Tap to drop the planet in">
+    <div class="intro-shadow"></div>
+    <p class="intro-tap title" aria-hidden="true">TAP!</p>
+    <p class="intro-hint">Tap to drop in &middot; sound on</p>
   </div>
 
-  <section class="banner">
-    <picture>
-      <source media="(max-width: 430px)" srcset="images/mainbanner-mobile.jpg">
-      <img src="images/mainbanner.jpg" alt="Banner Image">
-    </picture>
-    <div class="banner-content">
-      <a href="https://sq-br.pages.dev" target="_blank"><button class="cta-button">Play Now!</button></a>
+  <!-- The few controls that float over the world -->
+  <div class="hud">
+    <button class="round" id="out" type="button" aria-label="Back to the planet" hidden><i aria-hidden="true"></i></button>
+    <div class="hud-right">
+      <button class="round" id="menu-btn" type="button" aria-label="Menu: about, rules, support, legal" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
+      <button class="round" id="sound" type="button" aria-pressed="true" aria-label="Sound effects"><span aria-hidden="true">&#9834;</span></button>
     </div>
-  </section>
-  
-  <div class="section-divider"></div>
+    <p class="tip" id="tip">Spin the planet. Tap a place to land.</p>
+    <button class="edge prev" id="edge-prev" type="button" aria-label="Previous place"><span aria-hidden="true">&lsaquo;</span><b></b></button>
+    <button class="edge next" id="edge-next" type="button" aria-label="Next place"><b></b><span aria-hidden="true">&rsaquo;</span></button>
+    <a class="play js-play" href="https://sumoqubes-br.sumoqubes.workers.dev/" target="_blank" rel="noopener">Play Now!</a>
+  </div>
 
-  <section class="news" id="news">
-    <div class="news-wrapper">
-      <div class="news-left">
-          <h2 class="section-header gradient" data-text="QUBE NEWS">QUBE<br> NEWS</h2>
-          <a href="news.html"><button class="find-more">find out more</button></a>
+  <!-- Places on the planet. Hidden until focused while the 3D world is on. -->
+  <nav class="places" id="places" aria-label="Places on the planet">
+    <ul>
+      <li><a href="#home" data-face="home">Home: the ring</a></li>
+      <li><a href="#news" data-face="news">Qube News</a></li>
+      <li><a href="#fighters" data-face="fighters">Fighters</a></li>
+      <li><a href="#town" data-face="town">Qube Town</a></li>
+      <li><a href="#seasons" data-face="seasons">Seasons</a></li>
+      <li><a href="#factory" data-face="factory">Qube Factory</a></li>
+      <li><a href="#planet">The whole planet</a></li>
+    </ul>
+  </nav>
+
+  <main id="content">
+    <header class="text-head">
+      <h1><span>SUMO</span> QUBES</h1>
+      <p>A physics-based multiplayer sumo brawler in your browser, made for phones. Limbless cube fighters, one ring: shove the others out and stay in.</p>
+      <p><a class="cta js-play" href="https://sumoqubes-br.sumoqubes.workers.dev/" target="_blank" rel="noopener">Play Now!</a></p>
+    </header>
+
+    <section class="face-text" id="t-home" data-face="home" aria-labelledby="h-home">
+      <h2 id="h-home">The ring</h2>
+      <p>Four Qubes brawl on top of the planet. Tap one to shove it. Push one past the edge and it is a RING OUT: it drops back in from the sky.</p>
+    </section>
+
+    <section class="face-text" id="t-news" data-face="news" aria-labelledby="h-news">
+      <h2 id="h-news">Qube News</h2>
+      <p>News from the team. The newest story is on the giant screen.</p>
+      <ul class="story-list" id="story-list"><li>Printing the latest edition&hellip;</li></ul>
+    </section>
+
+    <section class="face-text" id="t-fighters" data-face="fighters" aria-labelledby="h-fighters">
+      <h2 id="h-fighters">Fighters</h2>
+      <p>Seven Qubes. All of them are equal in the fight: pick the one you like the look of.</p>
+      <ul class="fighter-list" id="fighter-list"></ul>
+      <!-- Card slots: nickname, short bio and catchphrase wait for the character review. -->
+      <div class="fighter-card" id="fighter-card" aria-live="polite">
+        <h3 id="fc-name">Horatio</h3>
+        <p class="fc-nick" data-slot="nickname"></p>
+        <p class="fc-bio" data-slot="bio"></p>
+        <p class="fc-quote" data-slot="catchphrase"></p>
       </div>
-      <div class="news-right">
-          <div class="news-grid">
-              <div class="news-item">
-                  <h3 class="news-subheader">This is a news header</h3>
-                  <div class="news-image-wrapper">
-                      <img src="images/news-image1.jpg" alt="News 1">
-                  </div>
-                  <button class="news-more">+</button>
-              </div>
-              <div class="news-item">
-                  <h3 class="news-subheader">This is a news header</h3>
-                  <div class="news-image-wrapper">
-                      <img src="images/news-image2.jpg" alt="News 2">
-                  </div>
-                  <button class="news-more">+</button>
-              </div>
-              <div class="news-item">
-                  <h3 class="news-subheader">This is a news header</h3>
-                  <div class="news-image-wrapper">
-                      <img src="images/news-image3.jpg" alt="News 3">
-                  </div>
-                  <button class="news-more">+</button>
-              </div>
-              <div class="news-item">
-                  <h3 class="news-subheader">This is a news header</h3>
-                  <div class="news-image-wrapper">
-                      <img src="images/news-image4.jpg" alt="News 4">
-                  </div>
-                  <button class="news-more">+</button>
-              </div>
-          </div>
+    </section>
+
+    <section class="face-text" id="t-town" data-face="town" aria-labelledby="h-town">
+      <h2 id="h-town">Qube Town</h2>
+      <p>Where Qubes hang out between fights. Every building is a way to find us.</p>
+      <ul>
+        <li><a href="https://discord.gg/dDKCuJZM" target="_blank" rel="noopener">Discord Bar: chat with us on Discord</a></li>
+        <li><a href="https://www.youtube.com/@republicoffunltd" target="_blank" rel="noopener">Qube Cinema: watch us on YouTube</a></li>
+        <li><a href="https://www.instagram.com/republicoffunltd/" target="_blank" rel="noopener">Photo Studio: see us on Instagram</a></li>
+        <li><a href="https://www.tiktok.com/@republicoffunltd" target="_blank" rel="noopener">Dance Stage: dance with us on TikTok</a></li>
+        <li><a href="#hall" data-panel="hall">Hall of Fame</a></li>
+        <li><a href="#rules" data-panel="rules">Be a good Qube: rules and guidelines</a></li>
+      </ul>
+    </section>
+
+    <section class="face-text" id="t-seasons" data-face="seasons" aria-labelledby="h-seasons">
+      <h2 id="h-seasons">Seasons</h2>
+      <ul>
+        <li><a href="#season/alpha" data-season="alpha">Season Alpha: playing now</a></li>
+        <li><a href="#season/lucha" data-season="lucha">Lucha: special edition #1, coming soon</a></li>
+        <li><a href="#season/qlow" data-season="qlow">QLOW: special edition #2, coming soon</a></li>
+        <li><a href="#fame-pass" data-panel="fame-pass">The Fame Pass</a></li>
+        <li><a href="#archive" data-panel="archive">Season Archive</a></li>
+      </ul>
+    </section>
+
+    <section class="face-text" id="t-factory" data-face="factory" aria-labelledby="h-factory">
+      <h2 id="h-factory">Qube Factory</h2>
+      <p>Build your own Qube: hair, face, colour, and a card to share. Coming soon.</p>
+    </section>
+  </main>
+
+  <!-- ===== Panels: open over the world, each with its own address ===== -->
+  <div class="panels" id="panels" hidden>
+    <div class="panel-back" data-close></div>
+
+    <article class="panel" id="p-reader" role="dialog" aria-modal="true" aria-labelledby="reader-title" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <figure class="pic"><img id="reader-img" alt=""></figure>
+      <h2 class="ptitle t-blue" id="reader-title"></h2>
+      <p class="sub" id="reader-sub"></p>
+      <p class="date" id="reader-date"></p>
+      <div class="body" id="reader-body"></div>
+      <p><a class="more-link" href="#news-list" data-panel="news-list">All the news</a></p>
+    </article>
+
+    <article class="panel" id="p-news-list" role="dialog" aria-modal="true" aria-labelledby="h-news-list" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-blue" id="h-news-list">Qube News</h2>
+      <div class="news-grid" id="news-grid"></div>
+    </article>
+
+    <article class="panel" id="p-season" role="dialog" aria-modal="true" aria-labelledby="season-title" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <div id="season-body"></div>
+    </article>
+
+    <article class="panel" id="p-fame-pass" role="dialog" aria-modal="true" aria-labelledby="h-fame" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-pink" id="h-fame">The Fame Pass</h2>
+      <p>Each season will have its own Fame Pass: a track of items you unlock by playing, such as masks, belts, colours and victory moves.</p>
+      <p><b>Cosmetic only.</b> Nothing on the Fame Pass gives an advantage in the fight: every Qube pushes the same.</p>
+    </article>
+
+    <article class="panel" id="p-archive" role="dialog" aria-modal="true" aria-labelledby="h-archive" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-purple" id="h-archive">Season Archive</h2>
+      <p>When a season ends, its comic goes on the shelf: the champions, the big moments and the rewards.</p>
+      <p>The first issue, <b>Season Alpha</b>, is being written now.</p>
+    </article>
+
+    <article class="panel" id="p-hall" role="dialog" aria-modal="true" aria-labelledby="h-hall" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-yellow" id="h-hall">Hall of Fame</h2>
+      <div id="hall-body"><p>The plinths are empty for now. The first statues go up after our first tournament.</p></div>
+    </article>
+
+    <article class="panel" id="p-factory" role="dialog" aria-modal="true" aria-labelledby="h-factory-p" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-green" id="h-factory-p">Qube Factory</h2>
+      <p>Build your own Qube: pick the hair, the face and the colour, then print it as a comic card to share.</p>
+      <p><b>Coming soon.</b> Hear it first on <a href="https://discord.gg/dDKCuJZM" target="_blank" rel="noopener">Discord</a>.</p>
+    </article>
+
+    <article class="panel" id="p-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <nav class="menu-links" aria-label="About and help">
+        <a href="#about" data-panel="about">About</a>
+        <a href="#rules" data-panel="rules">Rules</a>
+        <a href="#support" data-panel="support">Support</a>
+        <a href="#legal" data-panel="legal">Legal</a>
+      </nav>
+      <div class="socials">
+        <a href="https://discord.gg/dDKCuJZM" target="_blank" rel="noopener"><img src="images/discord.png" alt="Discord"></a>
+        <a href="https://www.youtube.com/@republicoffunltd" target="_blank" rel="noopener"><img src="images/youtube.png" alt="YouTube"></a>
+        <a href="https://www.instagram.com/republicoffunltd/" target="_blank" rel="noopener"><img src="images/instagram.png" alt="Instagram"></a>
+        <a href="https://www.tiktok.com/@republicoffunltd" target="_blank" rel="noopener"><img src="images/tiktok.png" alt="TikTok"></a>
       </div>
-    </div>
-  </section>
+      <img class="stamp" src="images/stamp.png" alt="A ROFL production">
+      <div class="company" data-company></div>
+    </article>
 
-  <div class="section-divider"></div>
+    <article class="panel" id="p-about" role="dialog" aria-modal="true" aria-labelledby="h-about" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-purple" id="h-about">About</h2>
+      <p><b>SUMO QUBES</b> is a physics-based multiplayer sumo brawler that runs in your browser, made first for phones. Up to four limbless cube fighters share a ring: shove the others out and be the last one in.</p>
+      <p>There is nothing to download. Tap Play Now!, share the room's link with friends, and you are in the ring.</p>
+      <p>SUMO QUBES is made by <b>Republic of Fun Ltd</b>. Read how it started in <a href="#news/before-the-sphere-there-was-the-cube">Before the Sphere, There Was the Cube</a>.</p>
+    </article>
 
-  <section class="leaderboard" id="leaderboard">
-    <div class="leaderboard-wrapper">
-        <div class="leaderboard-left">
-          <!-- <div class="leaderboard-container"> -->
-            <iframe class="leaderboard-iframe"
-              src="https://sumoqubes-leaderboard.vercel.app/"
-              width="100%" 
-              height="1200px"
-              frameborder="0"
-              loading="lazy"
-              >  
-            </iframe>
-          <!-- </div> -->
-            <!-- <div class="leaderboard-table">
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell medal-gold cellsize1">1<sup>st</sup></div>
-                    <div class="leaderboard-cell medal-gold cellsize2">John Doe</div>
-                    <div class="leaderboard-cell medal-gold cellsize3">3,597</div>
-                    <div class="leaderboard-cell medal-gold arrow-up">▲12</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell medal-silver cellsize1">2<sup>nd</sup></div>
-                    <div class="leaderboard-cell medal-silver cellsize2">John Doe</div>
-                    <div class="leaderboard-cell medal-silver cellsize3">3,597</div>
-                    <div class="leaderboard-cell medal-silver arrow-up">▲8</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell medal-bronze cellsize1">3<sup>rd</sup></div>
-                    <div class="leaderboard-cell medal-bronze cellsize2">John Doe</div>
-                    <div class="leaderboard-cell medal-bronze cellsize3">3,597</div>
-                    <div class="leaderboard-cell medal-bronze arrow-up">▲5</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell cellsize1">4<sup>th</sup></div>
-                    <div class="leaderboard-cell cellsize2">John Doe</div>
-                    <div class="leaderboard-cell cellsize3">3,597</div>
-                    <div class="leaderboard-cell arrow-up">▲3</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell cellsize1">5<sup>th</sup></div>
-                    <div class="leaderboard-cell cellsize2">John Doe</div>
-                    <div class="leaderboard-cell cellsize3">3,597</div>
-                    <div class="leaderboard-cell arrow-up">▲3</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell cellsize1">6<sup>th</sup></div>
-                    <div class="leaderboard-cell cellsize2">John Doe</div>
-                    <div class="leaderboard-cell cellsize3">3,597</div>
-                    <div class="leaderboard-cell arrow-up">▲3</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell cellsize1">7<sup>th</sup></div>
-                    <div class="leaderboard-cell cellsize2">John Doe</div>
-                    <div class="leaderboard-cell cellsize3">3,597</div>
-                    <div class="leaderboard-cell arrow-up">▲3</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell cellsize1">8<sup>th</sup></div>
-                    <div class="leaderboard-cell cellsize2">John Doe</div>
-                    <div class="leaderboard-cell cellsize3">3,597</div>
-                    <div class="leaderboard-cell arrow-up">▲3</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell cellsize1">9<sup>th</sup></div>
-                    <div class="leaderboard-cell cellsize2">John Doe</div>
-                    <div class="leaderboard-cell cellsize3">3,597</div>
-                    <div class="leaderboard-cell arrow-up">▲3</div>
-                </div>
-                <div class="leaderboard-row">
-                    <div class="leaderboard-cell cellsize1">10<sup>th</sup></div>
-                    <div class="leaderboard-cell cellsize2">John Doe</div>
-                    <div class="leaderboard-cell cellsize3">3,597</div>
-                    <div class="leaderboard-cell arrow-up">▲3</div>
-                </div>
-            </div> -->
-        </div>
-        <div class="leaderboard-right">
-            <h2 class="section-header gradient" data-text="LEADERBOARD">LEADERBOARD</h2>
-            <div class="leaderboard-nav">
-                <a href="#" class="active">GLOBAL</a>
-                <span>/</span>
-                <a href="#">LOCAL</a>
-            </div>
-            <img class="cubeglobe" src="images/cubeglobe.png" alt="world">
-            <button class="find-more">find out more</button>
-        </div>
-    </div>
-  </section>
+    <article class="panel" id="p-rules" role="dialog" aria-modal="true" aria-labelledby="h-rules" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-pink" id="h-rules">Rules</h2>
+      <p>Keep the ring fun for everyone.</p>
+      <h3>Be respectful</h3>
+      <p>No harassment, bullying, hate speech or discriminatory language, in your player name or anywhere else.</p>
+      <h3>Play fair</h3>
+      <p>No cheats, hacks, bots or exploits of bugs. Shove with your own thumbs.</p>
+      <h3>Keep it clean</h3>
+      <p>No offensive names. Never share personal information, yours or anyone's.</p>
+      <h3>Report it</h3>
+      <p>Seen a bug or someone breaking the rules? Email <a href="mailto:fun@rofl.ie">fun@rofl.ie</a> with what happened and, if you can, a screenshot.</p>
+    </article>
 
-  <div class="section-divider"></div>
+    <article class="panel" id="p-support" role="dialog" aria-modal="true" aria-labelledby="h-support" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-blue" id="h-support">Support</h2>
+      <details open><summary>How do I start playing?</summary><p>Tap Play Now!. The game opens in your browser; there is nothing to install.</p></details>
+      <details><summary>How do I play with friends?</summary><p>Up to four players share a room. Each room has its own link: send it to your friends and they land in the same ring.</p></details>
+      <details><summary>What can I play on?</summary><p>SUMO QUBES is made for phone browsers and also runs in desktop browsers. A recent browser works best.</p></details>
+      <details><summary>Is there anything to buy?</summary><p>Not today. Future Fame Pass items will be cosmetic only: they never change how a Qube fights.</p></details>
+      <details><summary>The game is slow or won't connect.</summary><p>Check your connection and reload the page. If it keeps happening, tell us which phone and browser you use.</p></details>
+      <details><summary>How do I report a bug?</summary><p>Email <a href="mailto:fun@rofl.ie">fun@rofl.ie</a> with what happened, your phone or computer, your browser and a screenshot if you can.</p></details>
+    </article>
 
-  <section class="discover footer-overlap" id="discover">
-    <div class="discover-content">
-        <div class="discover-text">
-            <h2 class="section-header">SMASH <br />& BASH<br /> IN THIS QUBIC<br /> CLASH!</h2>
-            <a href="https://sq-br.pages.dev" target="_blank"><button class="cta-button">Play Now!</button></a>
-        </div>
-        <div class="discover-image">
-            <img src="images/heroes.png" alt="Game Heroes">
-        </div>
-    </div>
-  </section>
+    <article class="panel" id="p-legal" role="dialog" aria-modal="true" aria-labelledby="h-legal" hidden>
+      <button class="close" type="button" data-close aria-label="Close"><span aria-hidden="true">&times;</span></button>
+      <h2 class="ptitle t-orange" id="h-legal">Legal</h2>
+      <h3>What this site stores on your device</h3>
+      <p>One setting: whether sound effects are on. It stays in your browser's local storage and is never sent to us. This site sets no cookies, runs no analytics and loads nothing from other companies' servers.</p>
+      <h3>Who runs this site</h3>
+      <div data-company></div>
+      <h3>Terms and privacy</h3>
+      <p><a href="legal.html">Terms of use and privacy policy</a></p>
+    </article>
+  </div>
 
-  <div class="section-divider"></div>
+  <!-- Company details: one place, shown in the menu and on the Legal panel. -->
+  <template id="company">
+    <p class="company-lines">
+      &copy; 2026 Republic of Fun Ltd. SUMO QUBES, QUBES and the Qube characters are trademarks of Republic of Fun Ltd.<br>
+      Registered office: <span class="todo">[registered office address]</span> &middot;
+      Company number: <span class="todo">[CRO number]</span> &middot;
+      VAT: <span class="todo">[VAT number]</span><br>
+      Contact: <a href="mailto:fun@rofl.ie">fun@rofl.ie</a>
+    </p>
+  </template>
 
-  <section class="community-section" id="community">
-    <div class="community-content">
-        <div class="community-image">
-            <img src="images/community.png" alt="Community">
-        </div>
-        <div class="community-text">
-            <h2 class="section-header gradient" data-text="COMMUNITY">COMMUNITY</h2>
-            <p class="community-description">Join our vibrant community of players! Connect with fellow QUBES enthusiasts, share strategies, participate in tournaments, and stay updated with the latest news.</p>
-            <a href="https://discord.gg/dDKCuJZM" target="_blank">
-              <button class="discord-join-button">
-                <img src="images/discord_button.png" alt="Discord" style="height: 24px; vertical-align: middle; margin-right: 10px;">
-                Join Our Discord
-              </button>
-            </a>
-        </div>
-    </div>
-  </section>
-
-  <div class="section-divider"></div>
-
-  <section class="cta-section" id="cta">
-    <div class="cta-container">
-        <div class="cta-content">
-            <h2 class="cta-title">READY TO JUMP<br />INTO THE ACTION?</h2>
-            <p class="cta-subtitle">Join thousands of players worldwide<br> in the ultimate cubic battle arena.</p>
-            <a href="https://sq-br.pages.dev" target="_blank">
-                <button class="cta-play-button">PLAY NOW!</button>
-            </a>
-            <p class="cta-note">Free to play • Available direclty from your mobile browser.</p>
-        </div>
-    </div>
-  </section>
-  
-<!--   <section class="discover footer-overlap">
-    <h2 class=" gradient" data-text="SMASH & BASH IN THIS QUBIC CLASH"></h2>
-    <div class="discover-content">
-      <img src="" alt="Game Heroes">
-    </div>
-  </section> -->
-
- <footer class="footer">
-    <div class="footer-container">
-      <div class="footer-left">
-        <!-- Social Media Icons -->
-        <div class="social-icons">
-          <a href="https://www.instagram.com/republicoffunltd/" target="_blank"><img src="images/instagram.png" alt="Instagram"></a>
-          <a href="https://www.youtube.com/@republicoffunltd" target="_blank"><img src="images/youtube.png" alt="YouTube"></a>
-          <a href="https://www.tiktok.com/@republicoffunltd" target="_blank"><img src="images/tiktok.png" alt="TikTok"></a>
-          <a href="https://discord.gg/dDKCuJZM" target="_blank"><img src="images/discord.png" alt="Discord"></a>
-        </div>
-
-        <!-- Site Map Menu -->
-        <div class="site-map">
-          <div class="site-map-column">
-            <ul>
-              <li><a href="index.html">Home</a></li>
-              <li><a href="about.html">About</a></li>
-              <li><a href="https://republicoffunltd.com/#team" target="_blank">Creative</a></li>
-              <li><a href="season-archive.html">Season Archive</a></li>
-            </ul>
-          </div>
-          <div class="site-map-column">
-            <ul>
-              <li><a href="fame-pass.html">Fame Pass</a></li>
-              <li><a href="news.html">News</a></li>
-            </ul>
-          </div>
-          <div class="site-map-column">
-            <ul>
-              <li><a href="support.html">Support</a></li>
-              <li><a href="rules.html">Rules & Guidelines</a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <div class="footer-right">
-        <!-- Studio Stamp Image -->
-        <img src="images/stamp.png" alt="Studio Stamp" class="studio-stamp">
-        <!-- Back to Top Link and ESRD Image -->
-        <img src="images/esrb.jpg" alt="ESRB" class="esrd">
-      </div>
-    </div>
-
-    <div class="footer-bottom">
-      <!-- Divider Line -->
-      <div class="footer-line"></div>
-
-      <!-- Copyright Text -->
-      <p>© 2024 Republic of Fun Limited. All rights reserved. The QUBES logo and SUMO QUBES logos and characters are trademarks of Republic of Fun Limited. The ROFL logo is a trademark or registered trademark of Republic of Fun Ltd. in the EU and elsewhere.</p>
-
-      <!-- One Line Menu -->
-      <div class="footer-menu">
-        <a href="legal.html#terms">Terms of Notice</a>
-        <a href="legal.html#privacy">Privacy Policy</a>
-        <a href="legal.html#safety">Safety & Security</a>
-        <a href="legal.html#cookies">Cookies</a>
-        <a href="legal.html#settings">Settings</a>
-      </div>
-    </div>
-  </footer>
-
-  <button class="scroll-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">&#x25B2;</button>
-
-  <script src="scripts.js"></script>
-  <script src="news-loader.js"></script>
+  <noscript><style>#intro,.hud .round,.edge,#world,#sky{display:none}</style></noscript>
+  <script type="module" src="site/main.js"></script>
 </body>
 </html>

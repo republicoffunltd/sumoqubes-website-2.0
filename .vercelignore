@@ -1,0 +1,4 @@
+# Not for the live site: the CMS editor, internal documents, and the tools that take screenshots.
+admin.html
+docs/
+tools/
